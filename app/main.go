@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"encoding/json"
 
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
@@ -37,6 +38,11 @@ func main() {
 		panic("OPENROUTER_API_KEY is not set. CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`. To run your program directly, set it to your own OpenRouter key.")
 	}
 
+	ReadTool, err := ReadToolFromEnvironment()
+	if err !=nil {
+		panic(err)
+	}
+
 	client := openai.NewClient(option.WithAPIKey(apiKey), option.WithBaseURL(baseUrl))
 	resp, err := client.Chat.Completions.New(context.Background(),
 		openai.ChatCompletionNewParams{
@@ -50,6 +56,7 @@ func main() {
 					},
 				},
 			},
+			Tools:[]openai.ChatCompletionToolUnionParam{ReadTool},
 		},
 	)
 	if err != nil {
@@ -64,4 +71,19 @@ func main() {
 	fmt.Fprintln(os.Stderr, "Logs from your program will appear here!")
 
 	fmt.Print(resp.Choices[0].Message.Content)
+}
+
+func ReadToolFromEnvironment() openai.ChatCompletionToolUnionParam, error {
+	toolJson, err:= os.ReadFile("read_tool.json")
+	if err != nil {
+		return nil, err
+	}
+
+	var readTool openai.ChatCompletionToolUnionParam
+
+	if err := json.Unmarshal(toolJson, &readTool);err != nil {
+		return nil, err
+	}
+
+	return readTool, nil
 }
