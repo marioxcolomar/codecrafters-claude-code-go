@@ -75,6 +75,13 @@ func main() {
 
 func ReadToolFromEnvironment() (openai.ChatCompletionToolUnionParam, error) {
 	toolJson, err := os.ReadFile("read_tool.json")
+	wd, err := os.Getwd()
+
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "get working directory: %v\n", err)
+	} else {
+		fmt.Fprintf(os.Stderr, "working directory: %s\n", wd)
+	}
 	if err != nil {
 		return openai.ChatCompletionToolUnionParam{}, err
 	}
