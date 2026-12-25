@@ -1,0 +1,17 @@
+{
+  "type":"function",
+  "function":{
+    "name":"Read",
+    "description":"Read a file and and return its content",
+    "parameters": {
+      "type":"object",
+      "properties":{
+        "file_path":{
+          "type":"string",
+          "description":"The path to the file to read"
+        }
+      },
+      "required":["file_path"]
+    }
+  }
+}
