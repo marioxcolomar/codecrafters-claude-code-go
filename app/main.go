@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -38,10 +37,20 @@ func main() {
 		panic("OPENROUTER_API_KEY is not set. CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`. To run your program directly, set it to your own OpenRouter key.")
 	}
 
-	ReadTool, err := ReadToolFromEnvironment()
-	if err != nil {
-		panic(err)
-	}
+	readTool := openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
+		Name:        "Read",
+		Description: openai.String("Read a file and return its content"),
+		Parameters: openai.FunctionParameters{
+			"type": "object",
+			"properties": map[string]any{
+				"file_path": map[string]any{
+					"type":        "string",
+					"description": "The path to the file to read",
+				},
+			},
+			"required": []string{"file_path"},
+		},
+	})
 
 	client := openai.NewClient(option.WithAPIKey(apiKey), option.WithBaseURL(baseUrl))
 	resp, err := client.Chat.Completions.New(context.Background(),
@@ -56,7 +65,7 @@ func main() {
 					},
 				},
 			},
-			Tools: []openai.ChatCompletionToolUnionParam{ReadTool},
+			Tools: []openai.ChatCompletionToolUnionParam{readTool},
 		},
 	)
 	if err != nil {
@@ -71,26 +80,4 @@ func main() {
 	fmt.Fprintln(os.Stderr, "Logs from your program will appear here!")
 
 	fmt.Print(resp.Choices[0].Message.Content)
-}
-
-func ReadToolFromEnvironment() (openai.ChatCompletionToolUnionParam, error) {
-	toolJson, err := os.ReadFile("read_tool.json")
-	wd, err := os.Getwd()
-
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "get working directory: %v\n", err)
-	} else {
-		fmt.Fprintf(os.Stderr, "working directory: %s\n", wd)
-	}
-	if err != nil {
-		return openai.ChatCompletionToolUnionParam{}, err
-	}
-
-	var readTool openai.ChatCompletionToolUnionParam
-
-	if err := json.Unmarshal(toolJson, &readTool); err != nil {
-		return openai.ChatCompletionToolUnionParam{}, err
-	}
-
-	return readTool, nil
 }
