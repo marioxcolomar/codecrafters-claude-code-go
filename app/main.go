@@ -74,7 +74,7 @@ func main() {
 }
 
 func ReadToolFromEnvironment() (openai.ChatCompletionToolUnionParam, error) {
-	toolJson, err := os.ReadFile("../read_tool.json")
+	toolJson, err := os.ReadFile("read_tool.json")
 	if err != nil {
 		return openai.ChatCompletionToolUnionParam{}, err
 	}
