@@ -2,10 +2,10 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
-	"encoding/json"
 
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
@@ -39,7 +39,7 @@ func main() {
 	}
 
 	ReadTool, err := ReadToolFromEnvironment()
-	if err !=nil {
+	if err != nil {
 		panic(err)
 	}
 
@@ -56,7 +56,7 @@ func main() {
 					},
 				},
 			},
-			Tools:[]openai.ChatCompletionToolUnionParam{ReadTool},
+			Tools: []openai.ChatCompletionToolUnionParam{ReadTool},
 		},
 	)
 	if err != nil {
@@ -73,16 +73,16 @@ func main() {
 	fmt.Print(resp.Choices[0].Message.Content)
 }
 
-func ReadToolFromEnvironment() openai.ChatCompletionToolUnionParam, error {
-	toolJson, err:= os.ReadFile("read_tool.json")
+func ReadToolFromEnvironment() (openai.ChatCompletionToolUnionParam, error) {
+	toolJson, err := os.ReadFile("read_tool.json")
 	if err != nil {
-		return nil, err
+		return openai.ChatCompletionToolUnionParam{}, err
 	}
 
 	var readTool openai.ChatCompletionToolUnionParam
 
-	if err := json.Unmarshal(toolJson, &readTool);err != nil {
-		return nil, err
+	if err := json.Unmarshal(toolJson, &readTool); err != nil {
+		return openai.ChatCompletionToolUnionParam{}, err
 	}
 
 	return readTool, nil
