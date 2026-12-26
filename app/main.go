@@ -75,19 +75,21 @@ func main() {
 	}
 	if len(resp.Choices[0].Message.ToolCalls) > 0 {
 		toolCall := resp.Choices[0].Message.ToolCalls[0]
-		type ReadParams struct {
-			FilePath string `json:"file_path"`
-		}
-		var readParams ReadParams
-		if err := json.Unmarshal([]byte(toolCall.Function.Arguments), &readParams); err != nil {
-			panic("failed to parse tool call params")
-		}
+		if toolCall.Function.Name == "Read" {
+			type ReadParams struct {
+				FilePath string `json:"file_path"`
+			}
+			var readParams ReadParams
+			if err := json.Unmarshal([]byte(toolCall.Function.Arguments), &readParams); err != nil {
+				panic("failed to parse tool call params")
+			}
 
-		data, err := os.ReadFile(readParams.FilePath)
-		if err != nil {
-			panic("error reading file")
+			data, err := os.ReadFile(readParams.FilePath)
+			if err != nil {
+				panic("error reading file")
+			}
+			fmt.Print(string(data))
 		}
-		fmt.Print(string(data))
 	}
 
 	if len(resp.Choices) == 0 {
