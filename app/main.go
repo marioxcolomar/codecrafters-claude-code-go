@@ -85,6 +85,9 @@ func main() {
 		}
 
 		data, err := os.ReadFile(readParams.FilePath)
+		if err != nil {
+			panic("error reading file")
+		}
 		fmt.Print(string(data))
 	}
 
