@@ -106,7 +106,5 @@ func main() {
 			}
 			messages = append(messages, openai.ToolMessage(string(data), toolCall.ID))
 		}
-
-		fmt.Print(resp.Choices[0].Message.Content)
 	}
 }
