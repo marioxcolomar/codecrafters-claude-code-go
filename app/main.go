@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/exec"
 
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
@@ -150,6 +151,22 @@ func main() {
 					os.Exit(1)
 				}
 				messages = append(messages, openai.ToolMessage(writeParams.Content, toolCall.ID))
+
+			case "Bash":
+				type BashParams struct {
+					Command string `json:"command"`
+				}
+				bashParams, err := getParams[BashParams](args)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "error getting function parameters: %v\n", err)
+					os.Exit(1)
+				}
+				cmd := exec.Command(bashParams.Command)
+				output, err := cmd.Output()
+				if err != nil {
+					fmt.Fprint(os.Stderr, "error running the command: %v\n", err)
+				}
+				messages = append(messages, openai.ToolMessage(string(output), toolCall.ID))
 			}
 		}
 	}
