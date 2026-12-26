@@ -84,7 +84,7 @@ func main() {
 	}
 
 	data, err := os.ReadFile(readParams.FilePath)
-	fmt.Println("read file result: %v\n", data)
+	fmt.Print(string(data))
 
 	if len(resp.Choices) == 0 {
 		panic("No choices in response")
