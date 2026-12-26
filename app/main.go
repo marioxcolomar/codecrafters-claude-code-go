@@ -80,8 +80,10 @@ func main() {
 			"type":     "object",
 			"required": []string{"command"},
 			"properties": map[string]any{
-				"type":        "string",
-				"description": "Command to execute",
+				"command": map[string]any{
+					"type":        "string",
+					"description": "Command to execute",
+				},
 			},
 		},
 	})
