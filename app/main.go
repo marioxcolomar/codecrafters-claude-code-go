@@ -54,46 +54,56 @@ func main() {
 	})
 
 	client := openai.NewClient(option.WithAPIKey(apiKey), option.WithBaseURL(baseUrl))
-	resp, err := client.Chat.Completions.New(context.Background(),
-		openai.ChatCompletionNewParams{
-			Model: model,
-			Messages: []openai.ChatCompletionMessageParamUnion{
-				{
-					OfUser: &openai.ChatCompletionUserMessageParam{
-						Content: openai.ChatCompletionUserMessageParamContentUnion{
-							OfString: openai.String(prompt),
-						},
-					},
+
+	messages := []openai.ChatCompletionMessageParamUnion{
+		openai.UserMessage(prompt),
+	}
+
+	for _, msg := range messages {
+		resp, err := client.Chat.Completions.New(context.Background(),
+			openai.ChatCompletionNewParams{
+				Model:    model,
+				Messages: messages,
+				Tools:    []openai.ChatCompletionToolUnionParam{readTool},
+			},
+		)
+
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			os.Exit(1)
+		}
+
+		// Append response to messages
+		messages = append(messages, openai.ChatCompletionMessageParamUnion{
+			OfUser: &openai.ChatCompletionUserMessageParam{
+				Content: openai.ChatCompletionUserMessageParamContentUnion{
+					OfString: openai.String(resp.Choices[0].Message.Content),
 				},
 			},
-			Tools: []openai.ChatCompletionToolUnionParam{readTool},
-		},
-	)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(1)
-	}
-	if len(resp.Choices[0].Message.ToolCalls) > 0 {
-		toolCall := resp.Choices[0].Message.ToolCalls[0]
-		if toolCall.Function.Name == "Read" {
-			type ReadParams struct {
-				FilePath string `json:"file_path"`
-			}
-			var readParams ReadParams
-			if err := json.Unmarshal([]byte(toolCall.Function.Arguments), &readParams); err != nil {
-				panic("failed to parse tool call params")
-			}
+		})
 
-			data, err := os.ReadFile(readParams.FilePath)
-			if err != nil {
-				panic("error reading file")
+		if len(resp.Choices[0].Message.ToolCalls) > 0 {
+			toolCall := resp.Choices[0].Message.ToolCalls[0]
+			if toolCall.Function.Name == "Read" {
+				type ReadParams struct {
+					FilePath string `json:"file_path"`
+				}
+				var readParams ReadParams
+				if err := json.Unmarshal([]byte(toolCall.Function.Arguments), &readParams); err != nil {
+					panic("failed to parse tool call params")
+				}
+
+				data, err := os.ReadFile(readParams.FilePath)
+				if err != nil {
+					panic("error reading file")
+				}
+				messages = append(messages, openai.ToolMessage(string(data), toolCall.ID))
 			}
-			fmt.Print(string(data))
 		}
-	}
 
-	if len(resp.Choices) == 0 {
-		panic("No choices in response")
+		if len(resp.Choices) == 0 {
+			panic("No choices in response")
+		}
 	}
 
 	// You can use print statements as follows for debugging, they'll be visible when running tests.
