@@ -73,7 +73,8 @@ func main() {
 			os.Exit(1)
 		}
 		if len(resp.Choices) == 0 {
-			panic("No choices in response")
+			fmt.Fprintln(os.Stderr, "error: no choices in response")
+			os.Exit(1)
 		}
 		// Append response to messages
 		msg := resp.Choices[0].Message
@@ -81,27 +82,29 @@ func main() {
 
 		if len(msg.ToolCalls) == 0 {
 			fmt.Print(msg.Content)
-			break
+			return
 		}
 
 		// Call tools
 		for _, toolCall := range msg.ToolCalls {
-
-			if toolCall.Function.Name == "Read" {
-				type ReadParams struct {
-					FilePath string `json:"file_path"`
-				}
-				var readParams ReadParams
-				if err := json.Unmarshal([]byte(toolCall.Function.Arguments), &readParams); err != nil {
-					panic("failed to parse tool call params")
-				}
-
-				data, err := os.ReadFile(readParams.FilePath)
-				if err != nil {
-					panic("error reading file")
-				}
-				messages = append(messages, openai.ToolMessage(string(data), toolCall.ID))
+			if toolCall.Function.Name != "Read" {
+				fmt.Fprintf(os.Stderr, "unsupported tool: %s\n", toolCall.Custom.Name)
+				os.Exit(1)
 			}
+			type ReadParams struct {
+				FilePath string `json:"file_path"`
+			}
+			var readParams ReadParams
+			if err := json.Unmarshal([]byte(toolCall.Function.Arguments), &readParams); err != nil {
+				fmt.Fprintf(os.Stderr, "error parsing read parameters")
+			}
+
+			data, err := os.ReadFile(readParams.FilePath)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "error reading file: %v\n", err)
+				os.Exit(1)
+			}
+			messages = append(messages, openai.ToolMessage(string(data), toolCall.ID))
 		}
 
 		fmt.Print(resp.Choices[0].Message.Content)
