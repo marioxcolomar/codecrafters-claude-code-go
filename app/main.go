@@ -177,7 +177,7 @@ func main() {
 				cmd := exec.Command("bash", "-c", bashParams.Command)
 				output, err := cmd.Output()
 				if err != nil {
-					messages = append(messages, openai.ToolMessage(err.Error(), toolCall.ID))
+					fmt.Fprintf(os.Stderr, "error running command: %v", err)
 				}
 				messages = append(messages, openai.ToolMessage(string(output), toolCall.ID))
 			}
