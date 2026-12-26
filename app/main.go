@@ -53,6 +53,25 @@ func main() {
 		},
 	})
 
+	writeTool := openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
+		Name:        "Write",
+		Description: openai.String("Write content to a file"),
+		Parameters: openai.FunctionParameters{
+			"type":     "object",
+			"required": []string{"file_path", "content"},
+			"properties": map[string]any{
+				"file_path": map[string]any{
+					"type":        "string",
+					"description": "The path to the file to write",
+				},
+				"content": map[string]any{
+					"type":        "string",
+					"description": "The content to write to the file",
+				},
+			},
+		},
+	})
+
 	client := openai.NewClient(option.WithAPIKey(apiKey), option.WithBaseURL(baseUrl))
 
 	messages := []openai.ChatCompletionMessageParamUnion{
@@ -65,7 +84,7 @@ func main() {
 			openai.ChatCompletionNewParams{
 				Model:    model,
 				Messages: messages,
-				Tools:    []openai.ChatCompletionToolUnionParam{readTool},
+				Tools:    []openai.ChatCompletionToolUnionParam{readTool, writeTool},
 			},
 		)
 		if err != nil {
@@ -87,24 +106,57 @@ func main() {
 
 		// Call tools
 		for _, toolCall := range msg.ToolCalls {
-			if toolCall.Function.Name != "Read" {
-				fmt.Fprintf(os.Stderr, "unsupported tool: %s\n", toolCall.Custom.Name)
-				os.Exit(1)
-			}
-			type ReadParams struct {
-				FilePath string `json:"file_path"`
-			}
-			var readParams ReadParams
-			if err := json.Unmarshal([]byte(toolCall.Function.Arguments), &readParams); err != nil {
-				fmt.Fprintf(os.Stderr, "error parsing read parameters")
-			}
+			functionName := toolCall.Function.Name
+			args := toolCall.Function.Arguments
+			switch functionName {
+			case "Read":
+				type ReadParams struct {
+					FilePath string `json:"file_path"`
+				}
+				readParams, err := getParams[ReadParams](args)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "error getting function parameters: %v\n", err)
+					os.Exit(1)
+				}
+				data, err := os.ReadFile(readParams.FilePath)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "error reading file: %v\n", err)
+					os.Exit(1)
+				}
+				messages = append(messages, openai.ToolMessage(string(data), toolCall.ID))
 
-			data, err := os.ReadFile(readParams.FilePath)
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "error reading file: %v\n", err)
-				os.Exit(1)
+			case "Write":
+				type WriteParams struct {
+					FilePath string `json:"file_path"`
+					Content  string `json:"content"`
+				}
+				writeParams, err := getParams[WriteParams](args)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "error getting function parameters: %v\n", err)
+					os.Exit(1)
+				}
+				// Check file path for existing file
+				dest := writeParams.FilePath
+				file, err := os.OpenFile(dest, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "error creating file: %v\n", err)
+					os.Exit(1)
+				}
+				defer file.Close()
+				// Write to the file
+				_, errWrite := file.Write([]byte(writeParams.Content))
+				if errWrite != nil {
+					fmt.Fprintf(os.Stderr, "error writing content to file: %v\n", err)
+					os.Exit(1)
+				}
+				messages = append(messages, openai.ToolMessage(writeParams.Content, toolCall.ID))
 			}
-			messages = append(messages, openai.ToolMessage(string(data), toolCall.ID))
 		}
 	}
+}
+
+func getParams[T any](input string) (T, error) {
+	var output T
+	err := json.Unmarshal([]byte(input), &output)
+	return output, err
 }
