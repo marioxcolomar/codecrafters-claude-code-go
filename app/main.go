@@ -75,8 +75,6 @@ func main() {
 	}
 	if len(resp.Choices[0].Message.ToolCalls) > 0 {
 		toolCall := resp.Choices[0].Message.ToolCalls[0]
-
-		if toolCall.Function.Name == "Read" {
 		type ReadParams struct {
 			FilePath string `json:"file_path"`
 		}
@@ -90,7 +88,6 @@ func main() {
 			panic("error reading file")
 		}
 		fmt.Print(string(data))
-		}
 	}
 
 	if len(resp.Choices) == 0 {
