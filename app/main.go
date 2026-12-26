@@ -72,7 +72,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
-	fmt.Println("resp", resp)
+	fmt.Println("resp choices message: ", resp.Choices[0].Message)
 	if len(resp.Choices) == 0 {
 		panic("No choices in response")
 	}
