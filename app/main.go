@@ -74,8 +74,7 @@ func main() {
 		os.Exit(1)
 	}
 	message := resp.Choices[0].Message
-	fmt.Println("message: %v", message)
-	if len(message.ToolCalls) > 1 {
+	if len(message.ToolCalls) >= 1 {
 		toolCall := message.ToolCalls[0]
 		type ReadParams struct {
 			FilePath string `json:"file_path"`
