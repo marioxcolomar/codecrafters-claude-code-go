@@ -104,10 +104,11 @@ func main() {
 		if len(resp.Choices) == 0 {
 			panic("No choices in response")
 		}
+		fmt.Print(resp.Choices[0].Message.Content)
+		fmt.Println("completed message: %s\n", msg)
 	}
 
 	// You can use print statements as follows for debugging, they'll be visible when running tests.
 	fmt.Fprintln(os.Stderr, "Logs from your program will appear here!")
 
-	fmt.Print(resp.Choices[0].Message.Content)
 }
