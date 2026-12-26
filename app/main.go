@@ -59,31 +59,34 @@ func main() {
 		openai.UserMessage(prompt),
 	}
 
-	for _, msg := range messages {
-		resp, err := client.Chat.Completions.New(context.Background(),
+	for {
+		resp, err := client.Chat.Completions.New(
+			context.Background(),
 			openai.ChatCompletionNewParams{
 				Model:    model,
 				Messages: messages,
 				Tools:    []openai.ChatCompletionToolUnionParam{readTool},
 			},
 		)
-
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)
 			os.Exit(1)
 		}
-
+		if len(resp.Choices) == 0 {
+			panic("No choices in response")
+		}
 		// Append response to messages
-		messages = append(messages, openai.ChatCompletionMessageParamUnion{
-			OfUser: &openai.ChatCompletionUserMessageParam{
-				Content: openai.ChatCompletionUserMessageParamContentUnion{
-					OfString: openai.String(resp.Choices[0].Message.Content),
-				},
-			},
-		})
+		msg := resp.Choices[0].Message
+		messages = append(messages, msg.ToParam())
 
-		if len(resp.Choices[0].Message.ToolCalls) > 0 {
-			toolCall := resp.Choices[0].Message.ToolCalls[0]
+		if len(msg.ToolCalls) == 0 {
+			fmt.Print(msg.Content)
+			break
+		}
+
+		// Call tools
+		for _, toolCall := range msg.ToolCalls {
+
 			if toolCall.Function.Name == "Read" {
 				type ReadParams struct {
 					FilePath string `json:"file_path"`
@@ -101,14 +104,6 @@ func main() {
 			}
 		}
 
-		if len(resp.Choices) == 0 {
-			panic("No choices in response")
-		}
 		fmt.Print(resp.Choices[0].Message.Content)
-		fmt.Println("completed message: %s\n", msg)
 	}
-
-	// You can use print statements as follows for debugging, they'll be visible when running tests.
-	fmt.Fprintln(os.Stderr, "Logs from your program will appear here!")
-
 }
