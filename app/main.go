@@ -74,17 +74,19 @@ func main() {
 		os.Exit(1)
 	}
 	message := resp.Choices[0].Message
-	toolCall := message.ToolCalls[0]
-	type ReadParams struct {
-		FilePath string `json:"file_path"`
-	}
-	var readParams ReadParams
-	if err := json.Unmarshal([]byte(toolCall.Function.Arguments), &readParams); err != nil {
-		panic("failed to parse tool call params")
-	}
+	if len(message.ToolCalls) > 1 {
+		toolCall := message.ToolCalls[0]
+		type ReadParams struct {
+			FilePath string `json:"file_path"`
+		}
+		var readParams ReadParams
+		if err := json.Unmarshal([]byte(toolCall.Function.Arguments), &readParams); err != nil {
+			panic("failed to parse tool call params")
+		}
 
-	data, err := os.ReadFile(readParams.FilePath)
-	fmt.Print(string(data))
+		data, err := os.ReadFile(readParams.FilePath)
+		fmt.Print(string(data))
+	}
 
 	if len(resp.Choices) == 0 {
 		panic("No choices in response")
