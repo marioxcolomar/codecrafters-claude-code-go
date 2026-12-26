@@ -73,6 +73,19 @@ func main() {
 		},
 	})
 
+	bashTool := openai.ChatCompletionFunctionTool(openai.FunctionDefinitionParam{
+		Name:        "Bash",
+		Description: openai.String("Execute a shell command"),
+		Parameters: openai.FunctionParameters{
+			"type":     "object",
+			"required": []string{"command"},
+			"properties": map[string]any{
+				"type":        "string",
+				"description": "Command to execute",
+			},
+		},
+	})
+
 	client := openai.NewClient(option.WithAPIKey(apiKey), option.WithBaseURL(baseUrl))
 
 	messages := []openai.ChatCompletionMessageParamUnion{
@@ -85,7 +98,7 @@ func main() {
 			openai.ChatCompletionNewParams{
 				Model:    model,
 				Messages: messages,
-				Tools:    []openai.ChatCompletionToolUnionParam{readTool, writeTool},
+				Tools:    []openai.ChatCompletionToolUnionParam{readTool, writeTool, bashTool},
 			},
 		)
 		if err != nil {
@@ -161,10 +174,10 @@ func main() {
 					fmt.Fprintf(os.Stderr, "error getting function parameters: %v\n", err)
 					os.Exit(1)
 				}
-				cmd := exec.Command(bashParams.Command)
+				cmd := exec.Command("bash", "-c", bashParams.Command)
 				output, err := cmd.Output()
 				if err != nil {
-					fmt.Fprint(os.Stderr, "error running the command: %v\n", err)
+					messages = append(messages, openai.ToolMessage(err.Error(), toolCall.ID))
 				}
 				messages = append(messages, openai.ToolMessage(string(output), toolCall.ID))
 			}
